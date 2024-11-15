@@ -10,12 +10,13 @@
           contactPerson
           email
           phone
+          assignedRepId
         }
       }
     `;
   
     const columns = [
-      { key: 'id', label: 'Client ID' },
+      { key: 'id', label: 'ID' },
       { key: 'companyName', label: 'Company Name' },
       { key: 'contactPerson', label: 'Contact Person' },
       { key: 'email', label: 'Email' },
@@ -40,7 +41,7 @@
         clients = result.data.getClients;
       } catch (err) {
         error = err.message;
-        console.error('Error fetching clients:', error);
+        console.error('Error fetching clients:', err);
       } finally {
         loading = false;
       }
@@ -52,7 +53,7 @@
   </script>
   
   {#if loading}
-    <p>Loading clients...</p>
+    <p>Loading Clients...</p>
   {:else if error}
     <p>Error: {error}</p>
   {:else}

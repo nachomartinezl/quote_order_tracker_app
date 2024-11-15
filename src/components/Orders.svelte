@@ -2,28 +2,36 @@
     import { onMount } from 'svelte';
     import Table from './Table.svelte';
   
-    // GraphQL query to fetch orders
     const GET_ORDERS_QUERY = `
       query GetOrders {
         getOrders {
           id
+          quote {
+            id
+            totalAmount
+          }
           client {
             companyName
           }
+          salesRep {
+            name
+          }
           status
-          totalAmount
+          paymentStatus
           deliveryDate
+          trackingNumber
         }
       }
     `;
   
-    // Define columns for the table
     const columns = [
-      { key: 'id', label: 'Order ID' },
-      { key: 'client', label: 'Client Name' },
+      { key: 'id', label: 'ID' },
+      { key: 'client', label: 'Client' },
+      { key: 'salesRep', label: 'Sales Rep' },
       { key: 'status', label: 'Status' },
-      { key: 'totalAmount', label: 'Total Amount' },
-      { key: 'deliveryDate', label: 'Delivery Date' }
+      { key: 'paymentStatus', label: 'Payment Status' },
+      { key: 'deliveryDate', label: 'Delivery Date' },
+      { key: 'trackingNumber', label: 'Tracking Number' }
     ];
   
     let orders = [];
@@ -44,13 +52,15 @@
         orders = result.data.getOrders.map(order => ({
           id: order.id,
           client: order.client?.companyName || 'N/A',
+          salesRep: order.salesRep?.name || 'N/A',
           status: order.status,
-          totalAmount: order.totalAmount ? `$${order.totalAmount.toFixed(2)}` : 'N/A',
-          deliveryDate: order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString() : 'N/A'
+          paymentStatus: order.paymentStatus,
+          deliveryDate: order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString() : 'N/A',
+          trackingNumber: order.trackingNumber || 'N/A'
         }));
       } catch (err) {
         error = err.message;
-        console.error('Error fetching orders:', error);
+        console.error('Error fetching orders:', err);
       } finally {
         loading = false;
       }
@@ -62,7 +72,7 @@
   </script>
   
   {#if loading}
-    <p>Loading orders...</p>
+    <p>Loading Orders...</p>
   {:else if error}
     <p>Error: {error}</p>
   {:else}

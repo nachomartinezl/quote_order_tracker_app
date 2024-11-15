@@ -5,6 +5,8 @@
   import Quotes from '../../components/Quotes.svelte';
   import SalesReps from '../../components/SalesReps.svelte';
   import Purchasers from '../../components/Purchasers.svelte';
+  import Clients from '../../components/Clients.svelte';
+  import Orders from '../../components/Orders.svelte';
 
   const user = { name: "Admin" };
 
@@ -42,8 +44,20 @@
         <Graph {labels} {dataset} />
       </div>
 
-      <!-- Sales Representatives Table (Dynamically Fetched) -->
+      <!-- Clients Table (Dynamically Fetched) -->
       <div class="bg-white p-4 rounded shadow">
+        <h2 class="text-xl font-semibold mb-4">Clients Table</h2>
+        <Clients />
+      </div>
+
+      <!-- Orders Table (Dynamically Fetched) -->
+      <div class="bg-white p-4 rounded shadow">
+        <h2 class="text-xl font-semibold mb-4">Orders Table</h2>
+        <Orders />
+      </div>
+
+       <!-- Sales Representatives Table (Dynamically Fetched) -->
+       <div class="bg-white p-4 rounded shadow">
         <h2 class="text-xl font-semibold mb-4">Sales Representatives</h2>
         <SalesReps />
       </div>
@@ -53,6 +67,7 @@
         <h2 class="text-xl font-semibold mb-4">Purchasers</h2>
         <Purchasers />
       </div>
+      
     </div>
   </main>
 </div>
