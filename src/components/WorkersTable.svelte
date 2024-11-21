@@ -14,9 +14,7 @@
     <table class="w-full border-collapse">
       <thead>
         <tr>
-          <th class="text-left p-4 border-b">ID</th>
           <th class="text-left p-4 border-b">Name</th>
-          <th class="text-left p-4 border-b">Role</th>
           <th class="text-left p-4 border-b">Performance</th>
         </tr>
       </thead>
@@ -26,9 +24,7 @@
             class="cursor-pointer hover:bg-gray-100"
             on:click={() => handleRowClick(worker)}
           >
-            <td class="p-4 border-b">{worker.id}</td>
             <td class="p-4 border-b">{worker.name}</td>
-            <td class="p-4 border-b">{worker.role}</td>
             <td class="p-4 border-b">{worker.performance}</td>
           </tr>
         {/each}

@@ -5,19 +5,14 @@
     const GET_SALES_REPS_QUERY = `
       query GetSalesReps {
         getUsersByRole(role: "sales") {
-          id
           name
-          email
           role
         }
       }
     `;
   
     const columns = [
-      { key: 'id', label: 'ID' },
       { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
     ];
   
     let salesReps = [];

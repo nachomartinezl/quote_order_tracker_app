@@ -5,19 +5,14 @@
     const GET_PURCHASERS_QUERY = `
       query GetPurchasers {
         getUsersByRole(role: "purchaser") {
-          id
           name
-          email
           role
         }
       }
     `;
   
     const columns = [
-      { key: 'id', label: 'ID' },
       { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
     ];
   
     let purchasers = [];
