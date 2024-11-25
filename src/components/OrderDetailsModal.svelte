@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from "svelte";
+  import { statusColors } from "../utils/statusColors";
 
   export let details: { [key: string]: any } | null = null; // Declare type explicitly
   export let loading: boolean = false;
@@ -49,37 +50,73 @@
 
   onMount(fetchAvailableActions);
 </script>
-
 <div class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-  <div class="bg-white p-6 rounded shadow-lg w-1/2 relative">
-    <button on:click={closeModal} class="absolute top-4 right-4 text-gray-500">✕</button>
+  <div class="bg-white p-6 rounded shadow-lg w-2/3 relative">
+    <button on:click={closeModal} class="absolute top-4 right-4 text-gray-500 hover:text-black">✕</button>
 
     {#if loading}
-      <p>Loading details...</p>
+      <p class="text-gray-700">Loading details...</p>
     {:else if details}
       <h2 class="text-2xl font-bold mb-4">Order Details</h2>
-      <ul>
+
+      <!-- Details Table -->
+      <div class="border border-gray-300 rounded-lg overflow-hidden">
         {#each Object.entries(details) as [key, value]}
-          <li><strong>{key}:</strong> {value}</li>
+          <div class="flex items-center border-b border-gray-300">
+            <!-- Field Name -->
+            <div class="w-1/3 p-4 bg-gray-50 font-semibold capitalize border-r border-gray-300">
+              {key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ")}
+            </div>
+            <!-- Field Value -->
+            <div class="flex-1 p-4">
+              {#if typeof value === "object" && value !== null}
+                {#if value.companyName || value.name}
+                  {value.companyName || value.name}
+                {:else}
+                  <span class="italic text-gray-500">Details unavailable</span>
+                {/if}
+              {:else}
+                {#if key === "status"}
+                  <span class={`px-2 py-1 rounded text-sm font-medium ${statusColors[value] || "bg-gray-300 text-black"}`}>
+                    {value.replace(/_/g, " ")}
+                  </span>
+                {:else if key === "totalAmount"}
+                  ${value.toFixed(2)}
+                {:else if key === "deliveryDate"}
+                  {new Date(value).toLocaleDateString()}
+                {:else if key === "trackingNumber"}
+                  <span class="text-blue-500 font-mono">{value}</span>
+                {:else}
+                  {value}
+                {/if}
+              {/if}
+            </div>
+          </div>
         {/each}
-      </ul>
+      </div>
 
       <!-- Actions -->
-      <div class="mt-4 flex gap-4">
-        {#if fetchingActions}
-          <p>Loading actions...</p>
-        {:else if actions.length > 0}
-          {#each actions as action}
-            <button on:click={() => handleAction(action)} class="bg-blue-500 text-white px-4 py-2 rounded">
-              {action.replace("_", " ")}
-            </button>
-          {/each}
-        {:else}
-          <p>No available actions.</p>
-        {/if}
+      <div class="mt-6">
+        <h3 class="text-xl font-semibold mb-4">Actions</h3>
+        <div class="flex gap-4 flex-wrap">
+          {#if fetchingActions}
+            <p class="text-gray-700">Loading actions...</p>
+          {:else if actions.length > 0}
+            {#each actions as action}
+              <button
+                on:click={() => handleAction(action)}
+                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded shadow"
+              >
+                {action.replace(/_/g, " ").replace(/^\w/, c => c.toUpperCase())}
+              </button>
+            {/each}
+          {:else}
+            <p class="text-gray-500">No available actions.</p>
+          {/if}
+        </div>
       </div>
     {:else}
-      <p>No details available</p>
+      <p class="text-gray-500">No details available</p>
     {/if}
   </div>
 </div>

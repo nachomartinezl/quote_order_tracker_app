@@ -8,7 +8,8 @@
 
   interface User {
     name: string;
-    role: 'admin' | 'purchaser' | 'sales';
+    role: 'admin' | 'purchases' | 'sales';
+    id: string;
   }
 
   interface Client {
@@ -41,16 +42,7 @@
 
   type WorkflowType = 'quote' | 'order';
 
-  const user: User = { name: "Admin", role: "admin" };
-
-  const links: { href: string; label: string }[] = [
-    { href: "/admin", label: "Dashboard" },
-    { href: "/stats", label: "Stats" },
-    { href: "/quotes", label: "Quotes" },
-    { href: "/orders", label: "Orders" },
-    { href: "/users", label: "Users" },
-    { href: "/logs", label: "Logs" }
-  ];
+  const user: User = { name: "Admin", role: "admin", id: '67437ea3e8b76b86de771c8a' };
 
   let isQuoteModalOpen = false;
   let isOrderModalOpen = false;
@@ -123,7 +115,7 @@
 <Navbar {user} />
 <div class="flex min-h-screen">
   <!-- Sidebar -->
-  <Sidebar {links} class="w-64 bg-gray-900 text-white fixed" />
+  <Sidebar {user} />
 
   <!-- Main Content -->
   <main class="flex-1 ml-64 p-6 bg-gray-100">
@@ -133,13 +125,13 @@
       <!-- Quotes Table -->
       <div class="bg-white p-4 rounded shadow">
         <h2 class="text-xl font-semibold mb-4">Quotes Table</h2>
-        <Quotes on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
+        <Quotes userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
       </div>
 
       <!-- Orders Table -->
       <div class="bg-white p-4 rounded shadow">
         <h2 class="text-xl font-semibold mb-4">Orders Table</h2>
-        <Orders on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
+        <Orders userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
       </div>
     </div>
   </main>

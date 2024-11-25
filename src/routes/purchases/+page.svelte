@@ -5,11 +5,11 @@
   import Orders from '../../components/Orders.svelte';
   import QuoteDetailsModal from '../../components/QuoteDetailsModal.svelte';
   import OrderDetailsModal from '../../components/OrderDetailsModal.svelte';
-  import Manufacturers from '../../components/Manufacturers.svelte';
 
   interface User {
     name: string;
     role: 'admin' | 'sales' | 'purchases';
+    id: string;
   }
 
   interface Client {
@@ -42,14 +42,7 @@
 
   type WorkflowType = 'quote' | 'order';
 
-  const user: User = { name: "Purchaser", role: "purchases" };
-
-  const links: { href: string; label: string }[] = [
-    { href: "/purchaser", label: "Dashboard" },
-    { href: "/orders", label: "Orders" },
-    { href: "/quotes", label: "Quotes" },
-    { href: "/manufacturers", label: "Manufacturers" }
-  ];
+  const user: User = { name: "Purchaser", role: "purchases", id: '67437ea3e8b76b86de771c89' };
 
   let isModalOpen = false;
   let selectedItem: Quote | Order | null = null;
@@ -119,7 +112,7 @@
 <Navbar {user} />
 <div class="flex min-h-screen">
   <!-- Sidebar -->
-  <Sidebar {links} class="w-64 bg-gray-900 text-white fixed" />
+  <Sidebar {user} />
 
   <!-- Main Content -->
   <main class="flex-1 ml-64 p-6 bg-gray-100">
@@ -128,29 +121,14 @@
     <!-- Orders Section -->
     <section class="bg-white p-4 rounded shadow mb-4">
       <h2 class="text-lg font-semibold mb-4">My Orders Table</h2>
-      <Orders on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
+      <Orders userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
     </section>
 
     <!-- Quotes Section -->
     <section class="bg-white p-4 rounded shadow mb-4">
       <h2 class="text-lg font-semibold mb-4">My Quotes Table</h2>
-      <Quotes on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
+      <Quotes userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
     </section>
-
-    <!-- Additional Sections -->
-    <div class="grid grid-cols-2 gap-4">
-      <!-- Monthly Orders Graph -->
-      <section class="bg-white p-4 rounded shadow">
-        <h2 class="text-lg font-semibold mb-4">My Monthly Orders Graph</h2>
-        <!-- Placeholder for Graph -->
-      </section>
-
-      <!-- Manufacturers Table -->
-      <section class="bg-white p-4 rounded shadow">
-        <h2 class="text-lg font-semibold mb-4">Manufacturers Table</h2>
-        <Manufacturers />
-      </section>
-    </div>
   </main>
 </div>
 

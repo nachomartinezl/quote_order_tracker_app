@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from "svelte";
   import Table from "./Table.svelte";
+  import StatusChip from "./StatusChip.svelte";
 
   type Order = {
     id: string;
@@ -12,9 +13,13 @@
     totalAmount: number;
   };
 
+  export let userId: string; // Required for user-based filtering
+  export let role: "admin" | "sales" | "purchaser"; // User role
+  export let clientId: string | null = null; // Optional client-based filtering
+
   const GET_ORDERS_QUERY = `
-    query GetOrdersByUser($userId: ID!, $role: String!) {
-      getOrdersByUser(userId: $userId, role: $role) {
+    query GetOrders($userId: ID!, $role: String!, $clientId: ID) {
+      getOrders(userId: $userId, role: $role, clientId: $clientId) {
         id
         client {
           companyName
@@ -39,13 +44,15 @@
     { key: "status", label: "Status" },
   ];
 
+  const renderers = {
+    status: StatusChip,
+  };
+
   let orders: Order[] = [];
   let loading: boolean = true;
   let error: string | null = null;
 
   const dispatch = createEventDispatcher();
-  const userId = "673a368cc4c104f06623268d";
-  const role: "admin" = "admin";
 
   async function fetchOrders(): Promise<void> {
     try {
@@ -54,13 +61,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: GET_ORDERS_QUERY,
-          variables: { userId, role },
+          variables: { userId, role, clientId },
         }),
       });
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);
 
-      orders = result.data.getOrdersByUser.map((order: any) => ({
+      orders = result.data.getOrders.map((order: any) => ({
         ...order,
         client: order.client?.companyName || "N/A",
         assignedPurchaser: order.assignedPurchaser?.name || "Unassigned",
@@ -89,6 +96,7 @@
   <Table
     {columns}
     data={orders}
+    renderers={renderers}
     rowClickHandler={openDetails}
   />
 {/if}

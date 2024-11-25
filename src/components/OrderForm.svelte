@@ -8,6 +8,8 @@
   }
 
   export let isOpen: boolean = false;
+  export let userId: string;
+  export let role: string;
 
   const CREATE_ORDER_MUTATION = `
     mutation CreateOrder($clientId: ID!, $description: String, $deliveryDate: String) {
@@ -19,8 +21,8 @@
   `;
 
   const GET_CLIENTS_QUERY = `
-    query GetClients {
-      getClients {
+    query GetClients($userId: ID, $role: String!) {
+      getClients(userId: $userId, role: $role) {
         id
         companyName
       }
@@ -40,7 +42,7 @@
       const response = await fetch('http://localhost:4000/graphql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: GET_CLIENTS_QUERY })
+        body: JSON.stringify({ query: GET_CLIENTS_QUERY, variables: { userId, role } })
       });
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);

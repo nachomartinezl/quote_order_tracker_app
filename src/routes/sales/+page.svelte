@@ -8,7 +8,8 @@
 
   interface User {
     name: string;
-    role: 'admin' | 'purchaser' | 'sales';
+    role: 'admin' | 'purchases' | 'sales';
+    id: string;
   }
 
   interface Client {
@@ -41,14 +42,7 @@
 
   type WorkflowType = 'quote' | 'order';
 
-  const user: User = { name: "Sales Rep", role: "sales" };
-
-  const links: { href: string; label: string }[] = [
-    { href: "/sales", label: "Dashboard" },
-    { href: "/quotes", label: "Quotes" },
-    { href: "/orders", label: "Orders" },
-    { href: "/clients", label: "Clients" }
-  ];
+  const user: User = { name: "Sales Rep", role: "sales", id: '67437ea3e8b76b86de771c8b' };
 
   let isModalOpen = false;
   let selectedItem: Quote | Order | null = null;
@@ -118,7 +112,7 @@
 <Navbar {user} />
 <div class="flex min-h-screen">
   <!-- Sidebar -->
-  <Sidebar {links} class="w-64 bg-gray-900 text-white fixed" />
+  <Sidebar {user} />
 
   <!-- Main Content -->
   <main class="flex-1 ml-64 p-6 bg-gray-100">
@@ -127,13 +121,13 @@
     <!-- Quotes Section -->
     <section class="bg-white p-4 rounded shadow mb-4">
       <h2 class="text-xl font-semibold mb-4">My Quotes Table</h2>
-      <Quotes on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
+      <Quotes userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
     </section>
 
     <!-- Orders Section -->
     <section class="bg-white p-4 rounded shadow mb-4">
       <h2 class="text-xl font-semibold mb-4">My Orders Table</h2>
-      <Orders on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
+      <Orders userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
     </section>
   </main>
 </div>

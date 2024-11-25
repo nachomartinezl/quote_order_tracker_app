@@ -8,6 +8,8 @@
   }
 
   export let isOpen: boolean = false;
+  export let userId: string;
+  export let role: string;
 
   const CREATE_QUOTE_MUTATION = `
     mutation CreateQuote($clientId: ID!, $description: String, $totalAmount: Float, $deliveryEstimate: String) {
@@ -19,8 +21,8 @@
   `;
 
   const GET_CLIENTS_QUERY = `
-    query GetClients {
-      getClients {
+    query GetClients($userId: ID, $role: String!) {
+      getClients(userId: $userId, role: $role) {
         id
         companyName
       }
@@ -39,7 +41,7 @@
       const response = await fetch('http://localhost:4000/graphql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: GET_CLIENTS_QUERY })
+        body: JSON.stringify({ query: GET_CLIENTS_QUERY, variables: { userId, role } })
       });
       const result = await response.json();
       clients = result.data.getClients || [];

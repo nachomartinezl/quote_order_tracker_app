@@ -1,34 +1,18 @@
 <script lang="ts">
   export let columns = [];
   export let data = [];
-  export let actions = []; // Array of actions, each with label, handler, and optional condition
+  export let renderers: Record<string, any> = {}; // Renderer components
+  export let rowClickHandler: (row: any) => void;
 
-  let searchQuery = "";
-  let sortColumn = "";
-  let sortAsc = true;
-
+  let searchQuery = '';
   let filteredData = data;
 
   $: if (searchQuery) {
     filteredData = data.filter((row) =>
       Object.values(row).some((value) =>
-        value.toString().toLowerCase().includes(searchQuery.toLowerCase())
+        String(value).toLowerCase().includes(searchQuery.toLowerCase())
       )
     );
-  }
-
-  function sortData(column) {
-    if (sortColumn === column) {
-      sortAsc = !sortAsc;
-    } else {
-      sortColumn = column;
-      sortAsc = true;
-    }
-    filteredData.sort((a, b) => {
-      if (a[column] < b[column]) return sortAsc ? -1 : 1;
-      if (a[column] > b[column]) return sortAsc ? 1 : -1;
-      return 0;
-    });
   }
 </script>
 
@@ -46,34 +30,25 @@
     <thead>
       <tr>
         {#each columns as col}
-          <th class="text-left p-4 cursor-pointer" on:click={() => sortData(col.key)}>
-            {col.label} {sortColumn === col.key ? (sortAsc ? "▲" : "▼") : ""}
-          </th>
+          <th class="text-left p-4">{col.label}</th>
         {/each}
-        {#if actions.length > 0}
-          <th class="p-4">Actions</th>
-        {/if}
       </tr>
     </thead>
     <tbody>
       {#each filteredData as row}
-        <tr class="border-t">
+        <tr
+          class="border-t cursor-pointer hover:bg-gray-100"
+          on:click={() => rowClickHandler(row)}
+        >
           {#each columns as col}
-            <td class="p-4 overflow-hidden whitespace-nowrap text-ellipsis max-w-xs">
-              {row[col.key]}
+            <td class="p-4">
+              {#if renderers[col.key]}
+                <svelte:component this={renderers[col.key]} status={row[col.key]} />
+              {:else}
+                {row[col.key]}
+              {/if}
             </td>
           {/each}
-          {#if actions.length > 0}
-            <td class="p-4">
-              {#each actions as action}
-                {#if !action.condition || action.condition(row)}
-                  <button class="bg-blue-500 text-white px-3 py-1 rounded" on:click={() => action.handler(row)}>
-                    {action.label}
-                  </button>
-                {/if}
-              {/each}
-            </td>
-          {/if}
         </tr>
       {/each}
     </tbody>

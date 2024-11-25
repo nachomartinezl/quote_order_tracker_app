@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from "svelte";
   import Table from "./Table.svelte";
+  import StatusChip from "./StatusChip.svelte";
 
   type Quote = {
     id: string;
@@ -11,11 +12,13 @@
     totalAmount: number;
   };
 
-  type Role = "admin" | "sales" | "purchaser";
+  export let userId: string; // Required for user-based filtering
+  export let role: "admin" | "sales" | "purchaser"; // User role
+  export let clientId: string | null = null; // Optional client-based filtering
 
   const GET_QUOTES_QUERY = `
-    query GetQuotesByUser($userId: ID!, $role: String!) {
-      getQuotesByUser(userId: $userId, role: $role) {
+    query GetQuotes($userId: ID!, $role: String!, $clientId: ID) {
+      getQuotes(userId: $userId, role: $role, clientId: $clientId) {
         id
         client {
           companyName
@@ -40,13 +43,15 @@
     { key: "status", label: "Status" },
   ];
 
+  const renderers = {
+    status: StatusChip,
+  };
+
   let quotes: Quote[] = [];
   let loading: boolean = true;
   let error: string | null = null;
 
   const dispatch = createEventDispatcher();
-  const userId = "673a368cc4c104f06623268d";
-  const role: Role = "purchaser";
 
   async function fetchQuotes(): Promise<void> {
     try {
@@ -55,13 +60,13 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: GET_QUOTES_QUERY,
-          variables: { userId, role },
+          variables: { userId, role, clientId },
         }),
       });
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);
 
-      quotes = result.data.getQuotesByUser.map((quote: any) => ({
+      quotes = result.data.getQuotes.map((quote: any) => ({
         ...quote,
         client: quote.client?.companyName || "N/A",
         assignedSalesRep: quote.assignedSalesRep?.name || "Unassigned",
@@ -90,6 +95,7 @@
   <Table
     {columns}
     data={quotes}
+    renderers={renderers}
     rowClickHandler={openDetails}
   />
 {/if}
