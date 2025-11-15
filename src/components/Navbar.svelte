@@ -5,7 +5,7 @@
 
   interface User {
     name: string;
-    role: 'admin' | 'sales' | 'purchases';
+    role: 'admin' | 'sales' | 'purchases' | 'client';
     id: string;
   }
 
@@ -18,15 +18,18 @@
 
   const buttons: Record<User['role'], Button[]> = {
     admin: [
-      { label: '+ Quote', action: 'quote' },
-      { label: '+ Order', action: 'order' },
-      { label: '+ User', action: 'user' }
+      { label: '+ Cotización', action: 'quote' },
+      { label: '+ Orden', action: 'order' },
+      { label: '+ Usuario', action: 'user' }
     ],
     sales: [
-      { label: '+ Quote', action: 'quote' },
+      { label: '+ Cotización', action: 'quote' },
     ],
     purchases: [
-      { label: '+ Order', action: 'order' }
+      { label: '+ Orden', action: 'order' }
+    ],
+    client: [
+      { label: '+ Cotización', action: 'quote' }
     ]
   };
 
