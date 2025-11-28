@@ -1,22 +1,14 @@
 <script lang="ts">
-  import { createEventDispatcher, onMount } from "svelte";
+  import { onMount, createEventDispatcher } from "svelte";
+  import { gql } from "$lib/api"; // <-- IMPORT THE NEW HELPER
   import Table from "./Table.svelte";
   import StatusChip from "./StatusChip.svelte";
 
-  type Quote = {
-    id: string;
-    client: { companyName: string };
-    assignedSalesRep?: { name: string };
-    assignedPurchaser?: { name: string };
-    status: string;
-    totalAmount: number;
-  };
-
   export let userId: string;
-  export let role: "admin" | "sales" | "purchaser";
-  export let clientId: string | null = null;
+  export let role: string;
+  export let clientId: string | null = null; // Optional filter
 
-  const GET_QUOTES_QUERY = `
+  const GET_QUOTES = `
     query GetQuotes($userId: ID!, $role: String!, $clientId: ID) {
       getQuotes(userId: $userId, role: $role, clientId: $clientId) {
         id
@@ -25,79 +17,61 @@
         assignedPurchaser { name }
         status
         totalAmount
+        createdAt
       }
     }
   `;
 
+  // ... columns config ...
   const columns = [
-    { key: "client", label: "Cliente" },
-    { key: "assignedSalesRep", label: "Vendedor" },
-    { key: "assignedPurchaser", label: "Comprador" },
+    { key: "clientName", label: "Client" },
     { key: "totalAmount", label: "Total" },
+    { key: "salesRep", label: "Sales Rep" },
     { key: "status", label: "Status" },
+    { key: "date", label: "Date" },
   ];
-
+  
   const renderers = { status: StatusChip };
+  const dispatch = createEventDispatcher();
 
-  let quotes: Quote[] = [];
+  let quotes = [];
   let loading = true;
   let error: string | null = null;
 
-  const dispatch = createEventDispatcher();
-
-  async function fetchQuotes(): Promise<void> {
+  async function fetchQuotes() {
+    loading = true;
     try {
-      const response = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: GET_QUOTES_QUERY,
-          variables: { userId, role, clientId },
-        }),
-      });
-
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-
-      quotes = result.data.getQuotes.map((q: any) => ({
+      // CLEANER CALL: No fetch, no headers, just query + vars
+      const data = await gql(GET_QUOTES, { userId, role, clientId });
+      
+      quotes = data.getQuotes.map((q: any) => ({
         ...q,
-        client: q.client?.companyName || "N/A",
-        assignedSalesRep: q.assignedSalesRep?.name || "Unassigned",
-        assignedPurchaser: q.assignedPurchaser?.name || "Unassigned",
-        totalAmount: `$${q.totalAmount.toFixed(2)}`,
+        clientName: q.client?.companyName || "Unknown",
+        salesRep: q.assignedSalesRep?.name || "-",
+        totalAmount: `$${q.totalAmount?.toFixed(2) || "0.00"}`,
+        date: new Date(Number(q.createdAt)).toLocaleDateString()
       }));
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Unknown error";
+    } catch (err: any) {
+      error = err.message;
     } finally {
       loading = false;
     }
   }
 
-  function openDetails(quote: Quote): void {
-    dispatch("openDetails", quote);
-  }
-
   onMount(fetchQuotes);
 </script>
 
-<!-- WRAPPER -->
-<div class="text-gray-300 text-sm">
-
+<div class="h-full flex flex-col">
   {#if loading}
-    <div class="py-10 text-center text-gray-400 animate-pulse">Cargando cotizaciones…</div>
-
+    <div class="p-8 text-center text-gray-500 animate-pulse">Loading quotes...</div>
   {:else if error}
-    <div class="py-10 text-center text-red-400">{error}</div>
-
+    <div class="p-8 text-center text-red-400">Error: {error}</div>
   {:else}
-    <div class="rounded-lg overflow-hidden">
-      <Table
-        {columns}
-        data={quotes}
-        renderers={renderers}
-        rowClickHandler={openDetails}
-      />
-    </div>
+    <Table 
+      {columns} 
+      data={quotes} 
+      {renderers} 
+      rowClickHandler={(row) => dispatch("openDetails", row)} 
+    />
   {/if}
-
 </div>

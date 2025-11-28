@@ -1,17 +1,13 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { auth, logout } from '$lib/stores/auth'; // Import Store + Action
   import { 
-    LayoutDashboard, 
-    ClipboardList, 
-    FolderKanban, 
-    Users, 
-    BarChart3, 
-    History, 
-    Settings, 
-    LogOut,
-    Factory,
-    Building2
+    LayoutDashboard, ClipboardList, FolderKanban, Users, 
+    BarChart3, History, Settings, LogOut, Factory
   } from "lucide-svelte";
+
+  // Reactive: Get user from the global store
+  $: user = $auth.user;
 
   interface Link {
     href: string;
@@ -19,21 +15,17 @@
     icon: any;
   }
 
-  interface User {
-    name: string;
-    role: 'admin' | 'sales' | 'purchases' | 'client';
-  }
+  // Helper to safely get role
+  $: role = user?.role || 'client'; // Default fallback
 
-  export let user: User;
-
-  const links: Record<User['role'], Link[]> = {
+  const links: Record<string, Link[]> = {
     admin: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/stats", label: "Analytics", icon: BarChart3 },
       { href: "/quotes", label: "Cotizaciones", icon: ClipboardList },
       { href: "/orders", label: "Ordenes", icon: FolderKanban },
       { href: "/clients", label: "Clientes", icon: Users },
-      { href: "/users", label: "Usuarios", icon: Users }, // Different icon maybe?
+      { href: "/users", label: "Usuarios", icon: Users },
       { href: "/logs", label: "System Logs", icon: History },
     ],
     sales: [
@@ -55,9 +47,9 @@
     ]
   };
 
-  let roleLinks = links[user.role] || [];
+  // Reactive: Updates automatically when user logs in
+  $: roleLinks = (user && links[user.role]) ? links[user.role] : [];
 
-  // Helper to check active route
   $: isActive = (path: string) => $page.url.pathname.startsWith(path);
 </script>
 
@@ -65,9 +57,6 @@
   
   <!-- TOP SECTION -->
   <div class="space-y-6">
-    
-    <!-- Optional: Mobile Logo could go here if needed -->
-    
     <div>
       <h3 class="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">
         Main Menu
@@ -97,34 +86,31 @@
         {/each}
       </ul>
     </div>
-
   </div>
 
-  <!-- BOTTOM SECTION (Settings & Logout) -->
-  <div>
-    <h3 class="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-      Preferences
-    </h3>
-    <ul class="space-y-1">
-      <li>
-        <a href="/settings" class="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:bg-white/5 hover:text-white transition-colors text-sm font-medium group">
-          <Settings class="w-5 h-5 text-gray-500 group-hover:text-white transition-colors" />
-          <span>Settings</span>
-        </a>
-      </li>
-      <li>
-        <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:bg-red-500/10 hover:text-red-400 transition-colors text-sm font-medium group">
-          <LogOut class="w-5 h-5 text-gray-500 group-hover:text-red-400 transition-colors" />
-          <span>Logout</span>
-        </button>
-      </li>
-    </ul>
-    
-    <!-- Copyright / Version -->
-    <div class="mt-6 px-4 text-xs text-gray-600">
-      <p>WTS Hospitality</p>
-      <p class="font-mono opacity-50">v1.0.4</p>
+  <!-- BOTTOM SECTION -->
+  {#if user}
+    <div>
+      <h3 class="px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">
+        Preferences
+      </h3>
+      <ul class="space-y-1">
+        <li>
+          <button 
+            on:click={logout} 
+            class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:bg-red-500/10 hover:text-red-400 transition-colors text-sm font-medium group"
+          >
+            <LogOut class="w-5 h-5 text-gray-500 group-hover:text-red-400 transition-colors" />
+            <span>Logout</span>
+          </button>
+        </li>
+      </ul>
+      
+      <div class="mt-6 px-4 text-xs text-gray-600">
+        <p>WTS Hospitality</p>
+        <p class="font-mono opacity-50">v1.0.4</p>
+      </div>
     </div>
-  </div>
+  {/if}
 
 </div>

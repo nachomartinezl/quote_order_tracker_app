@@ -1,22 +1,18 @@
 <script lang="ts">
+  import { auth } from '$lib/stores/auth'; // Auth Store
+  import { 
+    TrendingUp, ShoppingCart, FileText, DollarSign, Activity, 
+    ArrowUpRight, ArrowDownRight, Calendar, Download 
+  } from 'lucide-svelte';
+
   import Navbar from '../../components/Navbar.svelte';
   import Sidebar from '../../components/Sidebar.svelte';
   import Chart from '../../components/Chart.svelte';
   
-  import { 
-    TrendingUp, 
-    ShoppingCart, 
-    FileText, 
-    DollarSign, 
-    Activity, 
-    ArrowUpRight, 
-    ArrowDownRight,
-    Calendar,
-    Download
-  } from 'lucide-svelte';
+  // Reactive User
+  $: user = $auth.user;
 
-  const user = { name: "Admin", role: "admin", id: "1" };
-
+  // Mock Stats (Ideally fetch this from an API later)
   const mockStats = {
     totalOrders: 124,
     totalQuotes: 86,
@@ -31,29 +27,29 @@
   const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 </script>
 
-<!-- WRAPPER -->
 <div class="min-h-screen bg-[#0D0D0E] text-white flex flex-col font-sans">
   
-  <Navbar {user} />
+  <Navbar />
 
   <div class="flex flex-1 overflow-hidden">
     
-    <!-- SIDEBAR -->
     <aside class="w-64 flex-shrink-0 hidden md:block border-r border-white/5 bg-[#111112]">
-      <Sidebar {user} />
+      <Sidebar />
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="flex-1 overflow-y-auto p-6 lg:p-10 relative">
-      
-      <!-- BACKGROUND GRID TEXTURE -->
       <div class="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-[0.03] pointer-events-none"></div>
 
       <!-- HEADER -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 relative z-10">
-        <div>
-          <h1 class="text-2xl font-semibold tracking-tight">Executive Dashboard</h1>
-          <p class="text-gray-400 text-sm mt-1">Real-time financial and operational metrics.</p>
+        <div class="flex items-center gap-3">
+          <div class="p-3 bg-indigo-600/10 rounded-xl text-indigo-500 border border-indigo-500/20">
+            <Activity class="w-6 h-6" />
+          </div>
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Executive Analytics</h1>
+            <p class="text-gray-400 text-sm mt-0.5">Financial performance and KPI tracking.</p>
+          </div>
         </div>
 
         <div class="flex items-center gap-3">
@@ -69,7 +65,6 @@
 
       <!-- 1. KPI CARDS -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 relative z-10">
-
         <!-- Orders -->
         <div class="bg-[#111112] border border-white/10 rounded-xl p-5 shadow-xl hover:border-white/20 transition group">
           <div class="flex justify-between items-start mb-4">
@@ -125,60 +120,34 @@
           <div class="text-3xl font-bold text-white mb-1">{mockStats.averageKPIs}%</div>
           <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">Efficiency Score</div>
         </div>
-
       </div>
 
       <!-- 2. CHARTS GRID -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
-
-        <!-- Revenue Trend (Area - Big Visual) -->
+        <!-- Revenue Trend -->
         <div class="bg-[#111112] border border-white/10 rounded-xl p-6 shadow-xl lg:col-span-2">
           <div class="flex items-center justify-between mb-6">
             <div>
               <h3 class="text-lg font-medium text-white">Revenue Growth</h3>
               <p class="text-sm text-gray-500">Income vs expenses over last 7 days</p>
             </div>
-            <div class="flex gap-2">
-              <div class="flex items-center gap-2 text-xs text-gray-400">
-                <span class="w-2 h-2 rounded-full bg-green-500"></span> Sales
-              </div>
-            </div>
           </div>
-          <Chart
-            {labels}
-            dataset={mockStats.salesData}
-            chartType="area"
-            color="#10B981" 
-            height={320}
-          />
+          <Chart {labels} dataset={mockStats.salesData} chartType="area" color="#10B981" height={320} />
         </div>
 
-        <!-- Orders (Bar) -->
+        <!-- Orders -->
         <div class="bg-[#111112] border border-white/10 rounded-xl p-6 shadow-xl">
           <h3 class="text-lg font-medium text-white mb-1">Order Volume</h3>
           <p class="text-sm text-gray-500 mb-6">Processed orders by day</p>
-          <Chart
-            {labels}
-            dataset={mockStats.ordersData}
-            chartType="bar"
-            color="#3B82F6"
-            height={250}
-          />
+          <Chart {labels} dataset={mockStats.ordersData} chartType="bar" color="#3B82F6" height={250} />
         </div>
 
-        <!-- Profit (Line) -->
+        <!-- Profit -->
         <div class="bg-[#111112] border border-white/10 rounded-xl p-6 shadow-xl">
           <h3 class="text-lg font-medium text-white mb-1">Net Profit</h3>
           <p class="text-sm text-gray-500 mb-6">Calculated after margins</p>
-          <Chart
-            {labels}
-            dataset={mockStats.profitsData}
-            chartType="area"
-            color="#F59E0B"
-            height={250}
-          />
+          <Chart {labels} dataset={mockStats.profitsData} chartType="area" color="#F59E0B" height={250} />
         </div>
-
       </div>
 
     </main>

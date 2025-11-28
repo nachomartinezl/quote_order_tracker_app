@@ -1,25 +1,56 @@
 <script lang="ts">
   import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-svelte';
   import { fade, fly } from 'svelte/transition';
+  import { loginUser } from '$lib/stores/auth'; // Import the store helper
 
   let email = '';
   let password = '';
   let isSubmitting = false;
   let error: string | null = null;
 
+  const LOGIN_MUTATION = `
+    mutation Login($email: String!, $password: String!) {
+      login(email: $email, password: $password) {
+        token
+        user {
+          id
+          name
+          email
+          role
+        }
+      }
+    }
+  `;
+
   async function login() {
     isSubmitting = true;
     error = null;
 
-    // Simulate API delay for effect
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      // 1. Call the Backend
+      const response = await fetch('http://localhost:4000/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: LOGIN_MUTATION,
+          variables: { email, password }
+        })
+      });
 
-    if (email && password) {
-      console.log('Login successful:', { email });
-      // Redirect logic would go here
-      // goto('/admin');
-    } else {
-      error = "Invalid credentials";
+      const result = await response.json();
+
+      // 2. Handle Errors
+      if (result.errors) {
+        throw new Error(result.errors[0].message);
+      }
+
+      // 3. Success! Save to Store & Redirect
+      const { token, user } = result.data.login;
+      loginUser(user, token);
+
+    } catch (err: any) {
+      console.error("Login failed:", err);
+      error = err.message || "Connection failed. Please try again.";
       isSubmitting = false;
     }
   }
@@ -28,10 +59,7 @@
 <div class="min-h-screen bg-[#0D0D0E] text-white flex items-center justify-center relative overflow-hidden font-sans selection:bg-blue-500/30">
   
   <!-- BACKGROUND EFFECTS -->
-  <!-- Grid Texture -->
   <div class="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-[0.03] pointer-events-none"></div>
-  
-  <!-- Glow Blobs -->
   <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] pointer-events-none"></div>
   <div class="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[120px] pointer-events-none"></div>
 
@@ -80,7 +108,6 @@
       <div class="space-y-1.5">
         <div class="flex justify-between items-center ml-1">
           <label for="password" class="text-xs font-medium text-gray-400 uppercase tracking-wide">Password</label>
-          <a href="#" class="text-xs text-blue-400 hover:text-blue-300 transition">Forgot password?</a>
         </div>
         <div class="relative group">
           <Lock class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 group-focus-within:text-blue-400 transition-colors" />
@@ -103,7 +130,7 @@
       >
         {#if isSubmitting}
           <Loader2 class="w-5 h-5 animate-spin" />
-          <span>Signing in...</span>
+          <span>Verifying...</span>
         {:else}
           <span>Sign In</span>
           <ArrowRight class="w-5 h-5" />
@@ -115,8 +142,7 @@
     <!-- FOOTER -->
     <div class="mt-8 text-center">
       <p class="text-xs text-gray-500">
-        Protected by WTS Security. <br />
-        <span class="opacity-50">v1.0.4 Enterprise Build</span>
+        Protected by WTS Security.
       </p>
     </div>
 
