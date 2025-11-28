@@ -12,23 +12,17 @@
     totalAmount: number;
   };
 
-  export let userId: string; // Required for user-based filtering
-  export let role: "admin" | "sales" | "purchaser"; // User role
-  export let clientId: string | null = null; // Optional client-based filtering
+  export let userId: string;
+  export let role: "admin" | "sales" | "purchaser";
+  export let clientId: string | null = null;
 
   const GET_QUOTES_QUERY = `
     query GetQuotes($userId: ID!, $role: String!, $clientId: ID) {
       getQuotes(userId: $userId, role: $role, clientId: $clientId) {
         id
-        client {
-          companyName
-        }
-        assignedSalesRep {
-          name
-        }
-        assignedPurchaser {
-          name
-        }
+        client { companyName }
+        assignedSalesRep { name }
+        assignedPurchaser { name }
         status
         totalAmount
       }
@@ -36,19 +30,17 @@
   `;
 
   const columns = [
-    { key: "client", label: "Client" },
-    { key: "assignedSalesRep", label: "Sales Rep" },
-    { key: "assignedPurchaser", label: "Purchaser" },
+    { key: "client", label: "Cliente" },
+    { key: "assignedSalesRep", label: "Vendedor" },
+    { key: "assignedPurchaser", label: "Comprador" },
     { key: "totalAmount", label: "Total" },
     { key: "status", label: "Status" },
   ];
 
-  const renderers = {
-    status: StatusChip,
-  };
+  const renderers = { status: StatusChip };
 
   let quotes: Quote[] = [];
-  let loading: boolean = true;
+  let loading = true;
   let error: string | null = null;
 
   const dispatch = createEventDispatcher();
@@ -63,15 +55,16 @@
           variables: { userId, role, clientId },
         }),
       });
+
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);
 
-      quotes = result.data.getQuotes.map((quote: any) => ({
-        ...quote,
-        client: quote.client?.companyName || "N/A",
-        assignedSalesRep: quote.assignedSalesRep?.name || "Unassigned",
-        assignedPurchaser: quote.assignedPurchaser?.name || "Unassigned",
-        totalAmount: `$${quote.totalAmount.toFixed(2)}`,
+      quotes = result.data.getQuotes.map((q: any) => ({
+        ...q,
+        client: q.client?.companyName || "N/A",
+        assignedSalesRep: q.assignedSalesRep?.name || "Unassigned",
+        assignedPurchaser: q.assignedPurchaser?.name || "Unassigned",
+        totalAmount: `$${q.totalAmount.toFixed(2)}`,
       }));
     } catch (err) {
       error = err instanceof Error ? err.message : "Unknown error";
@@ -87,15 +80,24 @@
   onMount(fetchQuotes);
 </script>
 
-{#if loading}
-  <p>Loading quotes...</p>
-{:else if error}
-  <p>Error: {error}</p>
-{:else}
-  <Table
-    {columns}
-    data={quotes}
-    renderers={renderers}
-    rowClickHandler={openDetails}
-  />
-{/if}
+<!-- WRAPPER -->
+<div class="text-gray-300 text-sm">
+
+  {#if loading}
+    <div class="py-10 text-center text-gray-400 animate-pulse">Cargando cotizaciones…</div>
+
+  {:else if error}
+    <div class="py-10 text-center text-red-400">{error}</div>
+
+  {:else}
+    <div class="rounded-lg overflow-hidden">
+      <Table
+        {columns}
+        data={quotes}
+        renderers={renderers}
+        rowClickHandler={openDetails}
+      />
+    </div>
+  {/if}
+
+</div>

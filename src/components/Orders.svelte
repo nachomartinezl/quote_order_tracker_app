@@ -13,20 +13,16 @@
     totalAmount: number;
   };
 
-  export let userId: string; // Required for user-based filtering
-  export let role: "admin" | "sales" | "purchaser"; // User role
-  export let clientId: string | null = null; // Optional client-based filtering
+  export let userId: string;
+  export let role: "admin" | "sales" | "purchaser";
+  export let clientId: string | null = null;
 
   const GET_ORDERS_QUERY = `
     query GetOrders($userId: ID!, $role: String!, $clientId: ID) {
       getOrders(userId: $userId, role: $role, clientId: $clientId) {
         id
-        client {
-          companyName
-        }
-        assignedPurchaser {
-          name
-        }
+        client { companyName }
+        assignedPurchaser { name }
         status
         deliveryDate
         trackingNumber
@@ -36,20 +32,18 @@
   `;
 
   const columns = [
-    { key: "client", label: "Client" },
-    { key: "assignedPurchaser", label: "Purchaser" },
-    { key: "deliveryDate", label: "Delivery Date" },
-    { key: "trackingNumber", label: "Tracking Number" },
+    { key: "client", label: "Cliente" },
+    { key: "assignedPurchaser", label: "Comprador" },
+    { key: "deliveryDate", label: "Fecha de Entrega" },
+    { key: "trackingNumber", label: "Tracking" },
     { key: "totalAmount", label: "Total" },
     { key: "status", label: "Status" },
   ];
 
-  const renderers = {
-    status: StatusChip,
-  };
+  const renderers = { status: StatusChip };
 
   let orders: Order[] = [];
-  let loading: boolean = true;
+  let loading = true;
   let error: string | null = null;
 
   const dispatch = createEventDispatcher();
@@ -64,15 +58,17 @@
           variables: { userId, role, clientId },
         }),
       });
+
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);
 
-      orders = result.data.getOrders.map((order: any) => ({
-        ...order,
-        client: order.client?.companyName || "N/A",
-        assignedPurchaser: order.assignedPurchaser?.name || "Unassigned",
-        deliveryDate: order.deliveryDate ? new Date(order.deliveryDate).toLocaleDateString() : "N/A",
-        trackingNumber: order.trackingNumber || "N/A",
+      orders = result.data.getOrders.map((o: any) => ({
+        ...o,
+        client: o.client?.companyName || "N/A",
+        assignedPurchaser: o.assignedPurchaser?.name || "Unassigned",
+        deliveryDate: o.deliveryDate ? new Date(o.deliveryDate).toLocaleDateString() : "N/A",
+        trackingNumber: o.trackingNumber || "N/A",
+        totalAmount: `$${o.totalAmount.toFixed(2)}`,
       }));
     } catch (err) {
       error = err instanceof Error ? err.message : "Unknown error";
@@ -88,15 +84,23 @@
   onMount(fetchOrders);
 </script>
 
-{#if loading}
-  <p>Loading orders...</p>
-{:else if error}
-  <p>Error: {error}</p>
-{:else}
-  <Table
-    {columns}
-    data={orders}
-    renderers={renderers}
-    rowClickHandler={openDetails}
-  />
-{/if}
+<div class="text-gray-300 text-sm">
+
+  {#if loading}
+    <div class="py-10 text-center text-gray-400 animate-pulse">Cargando ordenes…</div>
+
+  {:else if error}
+    <div class="py-10 text-center text-red-400">{error}</div>
+
+  {:else}
+    <div class="rounded-lg overflow-hidden">
+      <Table
+        {columns}
+        data={orders}
+        renderers={renderers}
+        rowClickHandler={openDetails}
+      />
+    </div>
+  {/if}
+
+</div>

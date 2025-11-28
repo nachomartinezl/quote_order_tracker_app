@@ -1,19 +1,38 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { createEventDispatcher } from 'svelte';
+  import { onMount, createEventDispatcher } from 'svelte';
+  import { X, Trash2, Plus, Loader2, Save, Calendar, User, Building2, Package, ShoppingCart } from 'lucide-svelte';
+  import { fade, fly } from 'svelte/transition';
 
-  interface Client {
-    id: string;
-    companyName: string;
-  }
+  // --- INTERFACES ---
+  interface Client { id: string; companyName: string; }
+  interface User { id: string; name: string; }
+  interface Product { name: string; price: number; quantity: number; }
 
   export let isOpen: boolean = false;
   export let userId: string;
   export let role: string;
 
+  const dispatch = createEventDispatcher();
+
+  // --- GRAPHQL ---
+  // FIXED: Changed ProductInput -> OrderProductInput to match Backend conventions
   const CREATE_ORDER_MUTATION = `
-    mutation CreateOrder($clientId: ID!, $description: String, $deliveryDate: String) {
-      createOrder(clientId: $clientId, description: $description, deliveryDate: $deliveryDate) {
+    mutation CreateOrder(
+      $clientId: ID!,
+      $createdBy: ID!,
+      $description: String,
+      $deliveryDate: String,
+      $products: [OrderProductInput!]!, 
+      $assignedPurchaser: ID
+    ) {
+      createOrder(
+        clientId: $clientId,
+        createdBy: $createdBy,
+        description: $description,
+        deliveryDate: $deliveryDate,
+        products: $products,
+        assignedPurchaser: $assignedPurchaser
+      ) {
         id
         status
       }
@@ -29,130 +48,363 @@
     }
   `;
 
-  const dispatch = createEventDispatcher();
-  let clients: Client[] = [];
-  let selectedClientId: string | null = null;
-  let description: string = '';
-  let deliveryDate: string = '';
-  let error: string | null = null;
+  const GET_USERS_BY_ROLE_QUERY = `
+    query GetUsersByRole($role: String!) {
+      getUsersByRole(role: $role) {
+        id
+        name
+      }
+    }
+  `;
 
-  // Fetch clients
-  async function fetchClients(): Promise<void> {
+  // --- STATE ---
+  let clients: Client[] = [];
+  let purchasers: User[] = [];
+  
+  let products: Product[] = [];
+  let newProduct = { name: '', price: 0, quantity: 1 };
+
+  let selectedClientId: string = "";
+  let selectedPurchaserId: string = "";
+  let description = '';
+  let deliveryDate = '';
+  
+  let error: string | null = null;
+  let isSubmitting = false;
+
+  // --- LOGIC ---
+  async function fetchClients() {
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: GET_CLIENTS_QUERY, variables: { userId, role } })
+      const res = await fetch("http://localhost:4000/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: GET_CLIENTS_QUERY,
+          variables: { userId, role }
+        })
       });
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-      clients = result.data.getClients || [];
+      const result = await res.json();
+      clients = result.data?.getClients || [];
     } catch {
-      error = 'Error fetching clients';
+      error = "Error fetching clients";
     }
   }
 
-  // Create a new order
-  async function createOrder(): Promise<void> {
-    if (!selectedClientId) {
-      error = 'Please select a client.';
-      return;
-    }
+  async function fetchPurchasers() {
+    if (role !== "admin") return;
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("http://localhost:4000/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: GET_USERS_BY_ROLE_QUERY,
+          variables: { role: "purchaser" }
+        })
+      });
+      const result = await res.json();
+      purchasers = result.data?.getUsersByRole || [];
+    } catch {
+      // Non-critical error
+      console.warn("Error fetching purchasers");
+    }
+  }
+
+  function addProduct() {
+    if (newProduct.name && newProduct.price > 0 && newProduct.quantity > 0) {
+      products = [...products, { ...newProduct }];
+      newProduct = { name: '', price: 0, quantity: 1 };
+    }
+  }
+
+  function removeProduct(index: number) {
+    products = products.filter((_, i) => i !== index);
+  }
+
+  async function createOrder() {
+    error = null;
+    if (!selectedClientId) return (error = "Please select a client.");
+    if (products.length === 0) return (error = "Please add at least one product.");
+
+    isSubmitting = true;
+
+    try {
+      const res = await fetch("http://localhost:4000/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: CREATE_ORDER_MUTATION,
           variables: {
             clientId: selectedClientId,
+            createdBy: userId,
             description,
-            deliveryDate
+            deliveryDate,
+            products,
+            assignedPurchaser: role === "admin" ? selectedPurchaserId : userId
           }
         })
       });
-      const result = await response.json();
+      const result = await res.json();
+      
       if (result.errors) throw new Error(result.errors[0].message);
-      dispatch('close'); // Close modal after successful creation
-    } catch (err) {
-      error = err.message;
+
+      dispatch("close");
+    } catch (err: any) {
+      error = err.message || "Unknown error creating order";
+    } finally {
+      isSubmitting = false;
     }
   }
 
-  function closeModal(): void {
-    dispatch('close');
-  }
+  onMount(() => {
+    fetchClients();
+    fetchPurchasers();
+  });
 
-  onMount(fetchClients);
+  $: formatCurrency = (val: number) => 
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
 </script>
 
 {#if isOpen}
-  <div class="modal-overlay" role="dialog" on:click={closeModal}>
-    <div class="modal-content" on:click|stopPropagation>
-      <h2 class="text-xl font-semibold mb-4">Create New Order</h2>
-      {#if error}
-        <p class="text-red-500">{error}</p>
-      {/if}
-
-      <!-- Client Selection -->
-      <label for="clientSelect" class="block font-medium mb-2">Client:</label>
-      <select id="clientSelect" bind:value={selectedClientId} class="w-full p-2 mb-4 border rounded">
-        <option value="" disabled>Select a client</option>
-        {#each clients as client}
-          <option value={client.id}>{client.companyName}</option>
-        {/each}
-      </select>
-
-      <!-- Description -->
-      <label for="description" class="block font-medium mb-2">Description:</label>
-      <textarea
-        id="description"
-        bind:value={description}
-        placeholder="Enter order description"
-        class="w-full p-2 mb-4 border rounded"
-      ></textarea>
-
-      <!-- Delivery Date -->
-      <label for="deliveryDate" class="block font-medium mb-2">Delivery Date:</label>
-      <input
-        type="date"
-        id="deliveryDate"
-        bind:value={deliveryDate}
-        class="w-full p-2 mb-4 border rounded"
-      />
-
-      <!-- Submit Buttons -->
-      <div class="flex justify-end gap-4">
-        <button on:click={createOrder} class="bg-green-500 text-white px-4 py-2 rounded">
-          Create Order
-        </button>
-        <button on:click={closeModal} class="bg-gray-500 text-white px-4 py-2 rounded">
-          Cancel
+  <!-- Backdrop -->
+  <div 
+    transition:fade={{ duration: 200 }}
+    class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+  >
+    <!-- Modal Container -->
+    <div 
+      transition:fly={{ y: 20, duration: 300 }}
+      class="bg-[#111112] border border-white/10 w-full max-w-3xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
+    >
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between p-6 border-b border-white/5">
+        <div>
+          <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+            <ShoppingCart class="w-5 h-5 text-green-500" /> 
+            Create New Order
+          </h2>
+          <p class="text-sm text-gray-400 mt-1">Generate a new shipping order for a client.</p>
+        </div>
+        <button 
+          on:click={() => dispatch("close")}
+          class="p-2 hover:bg-white/10 rounded-full transition-colors text-gray-400 hover:text-white"
+        >
+          <X class="w-5 h-5" />
         </button>
       </div>
+
+      <!-- Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+        
+        {#if error}
+          <div class="p-4 bg-red-500/10 border border-red-500/20 text-red-200 rounded-lg text-sm flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+            {error}
+          </div>
+        {/if}
+
+        <!-- Section 1: Client & Dates -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Client -->
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-gray-400 uppercase tracking-wide flex items-center gap-2">
+              <Building2 class="w-3.5 h-3.5" /> Client
+            </label>
+            <div class="relative">
+              <select 
+                bind:value={selectedClientId}
+                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all cursor-pointer"
+              >
+                <option value="" disabled selected>Select a client...</option>
+                {#each clients as c}
+                  <option value={c.id}>{c.companyName}</option>
+                {/each}
+              </select>
+              <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date -->
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-gray-400 uppercase tracking-wide flex items-center gap-2">
+              <Calendar class="w-3.5 h-3.5" /> Delivery Date
+            </label>
+            <input 
+              type="date" 
+              bind:value={deliveryDate}
+              class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all [color-scheme:dark]"
+            />
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="space-y-2">
+          <label class="text-xs font-medium text-gray-400 uppercase tracking-wide">Description / Notes</label>
+          <textarea 
+            bind:value={description}
+            rows="2"
+            placeholder="Shipping instructions or order details..."
+            class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all placeholder:text-gray-600 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Section 2: Products -->
+        <div class="space-y-4">
+          <label class="text-xs font-medium text-gray-400 uppercase tracking-wide flex items-center gap-2">
+            <Package class="w-3.5 h-3.5" /> Order Items
+          </label>
+          
+          <div class="flex gap-2 items-start">
+            <input 
+              type="text" 
+              placeholder="Product Name" 
+              bind:value={newProduct.name}
+              class="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all placeholder:text-gray-600"
+            />
+            <div class="relative w-32">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+              <input 
+                type="number" 
+                placeholder="0.00" 
+                bind:value={newProduct.price}
+                class="w-full bg-white/5 border border-white/10 rounded-lg pl-7 pr-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all placeholder:text-gray-600"
+              />
+            </div>
+            <input 
+              type="number" 
+              placeholder="Qty" 
+              min="1"
+              bind:value={newProduct.quantity}
+              class="w-24 bg-white/5 border border-white/10 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-green-500/50 transition-all placeholder:text-gray-600"
+            />
+            <button 
+              on:click={addProduct}
+              class="bg-green-600 hover:bg-green-500 text-white p-2.5 rounded-lg transition-colors flex items-center justify-center shadow-lg shadow-green-900/20"
+            >
+              <Plus class="w-5 h-5" />
+            </button>
+          </div>
+
+          <div class="rounded-lg border border-white/5 overflow-hidden">
+            {#if products.length === 0}
+              <div class="p-8 text-center bg-white/[0.02]">
+                <p class="text-gray-500 text-sm">No items added to this order.</p>
+              </div>
+            {:else}
+              <table class="w-full text-sm text-left">
+                <thead class="bg-white/5 text-gray-400 font-medium">
+                  <tr>
+                    <th class="px-4 py-3">Item</th>
+                    <th class="px-4 py-3 text-right">Price</th>
+                    <th class="px-4 py-3 text-center">Qty</th>
+                    <th class="px-4 py-3 text-right">Subtotal</th>
+                    <th class="w-10"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                  {#each products as p, i}
+                    <tr class="hover:bg-white/[0.02] transition-colors group">
+                      <td class="px-4 py-3 text-white font-medium">{p.name}</td>
+                      <td class="px-4 py-3 text-gray-300 text-right">{formatCurrency(p.price)}</td>
+                      <td class="px-4 py-3 text-gray-300 text-center">{p.quantity}</td>
+                      <td class="px-4 py-3 text-green-300 font-medium text-right">{formatCurrency(p.price * p.quantity)}</td>
+                      <td class="px-4 py-3 text-right">
+                        <button 
+                          on:click={() => removeProduct(i)}
+                          class="text-gray-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                        >
+                          <Trash2 class="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+                <tfoot class="bg-white/[0.02] border-t border-white/5">
+                  <tr>
+                    <td colspan="3" class="px-4 py-3 text-right text-gray-400 font-medium">Order Total</td>
+                    <td class="px-4 py-3 text-right text-white font-bold text-lg">
+                      {formatCurrency(products.reduce((acc, curr) => acc + (curr.price * curr.quantity), 0))}
+                    </td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            {/if}
+          </div>
+        </div>
+
+        <!-- Section 3: Assignments -->
+        {#if role === "admin"}
+          <div class="pt-4 border-t border-white/5">
+            <div class="space-y-2">
+              <label class="text-xs font-medium text-gray-400 uppercase tracking-wide flex items-center gap-2">
+                <User class="w-3.5 h-3.5" /> Assign Purchaser
+              </label>
+              <div class="relative">
+                <select 
+                  bind:value={selectedPurchaserId} 
+                  class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-green-500/50 cursor-pointer"
+                >
+                  <option value="">Optional (Unassigned)</option>
+                  {#each purchasers as p}<option value={p.id}>{p.name}</option>{/each}
+                </select>
+                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        {/if}
+
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="p-6 border-t border-white/5 flex justify-end gap-3 bg-[#111112]">
+        <button 
+          on:click={() => dispatch("close")}
+          disabled={isSubmitting}
+          class="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button 
+          on:click={createOrder} 
+          disabled={isSubmitting}
+          class="px-6 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-500 text-white transition-all shadow-lg shadow-green-900/20 disabled:opacity-50 flex items-center gap-2"
+        >
+          {#if isSubmitting}
+            <Loader2 class="w-4 h-4 animate-spin" /> Processing...
+          {:else}
+            <Save class="w-4 h-4" /> Place Order
+          {/if}
+        </button>
+      </div>
+
     </div>
   </div>
 {/if}
 
 <style>
-  .modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 50;
+  /* Custom Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
   }
-  .modal-content {
-    background: white;
-    padding: 20px;
-    border-radius: 8px;
-    width: 500px;
-    max-height: 80vh;
-    overflow-y: auto;
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  /* Dropdown Dark Mode Fix */
+  select option {
+    background-color: #1A1A1C;
+    color: white;
   }
 </style>

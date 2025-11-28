@@ -1,24 +1,13 @@
 <script lang="ts">
+  import { TrendingUp, FileText } from 'lucide-svelte';
   import Navbar from '../../components/Navbar.svelte';
   import Sidebar from '../../components/Sidebar.svelte';
   import Quotes from '../../components/Quotes.svelte';
-  import Orders from '../../components/Orders.svelte';
   import QuoteDetailsModal from '../../components/QuoteDetailsModal.svelte';
-  import OrderDetailsModal from '../../components/OrderDetailsModal.svelte';
 
-  interface User {
-    name: string;
-    role: 'admin' | 'purchases' | 'sales';
-    id: string;
-  }
-
-  interface Client {
-    companyName: string;
-  }
-
-  interface AssignedPerson {
-    name: string;
-  }
+  interface User { name: string; role: 'admin' | 'sales' | 'purchases'; id: string; }
+  interface Client { companyName: string; }
+  interface AssignedPerson { name: string; }
 
   interface Quote {
     id: string;
@@ -30,27 +19,19 @@
     deliveryEstimate?: string;
   }
 
-  interface Order {
-    id: string;
-    client: Client;
-    assignedPurchaser?: AssignedPerson;
-    status: string;
-    deliveryDate?: string;
-    trackingNumber?: string;
-    totalAmount: number;
-  }
+  // MOCK USER: Sales Rep
+  const user: User = { 
+    name: "Sales Rep", 
+    role: "sales", 
+    id: "67ce2068c8fd7add785cc4f6" 
+  };
 
-  type WorkflowType = 'quote' | 'order';
-
-  const user: User = { name: "Sales Rep", role: "sales", id: '67437ea3e8b76b86de771c8b' };
-
-  let isModalOpen = false;
-  let selectedItem: Quote | Order | null = null;
-  let modalType: WorkflowType | null = null;
+  let isQuoteModalOpen = false;
+  let selectedQuote: Quote | null = null;
   let loadingDetails = false;
 
-  async function fetchDetails(id: string, type: WorkflowType): Promise<void> {
-    const query = type === 'quote' ? `
+  async function fetchQuoteDetails(id: string): Promise<void> {
+    const query = `
       query GetQuote($id: ID!) {
         getQuote(id: $id) {
           id
@@ -62,96 +43,77 @@
           deliveryEstimate
         }
       }
-    ` : `
-      query GetOrder($id: ID!) {
-        getOrder(id: $id) {
-          id
-          client { companyName }
-          assignedPurchaser { name }
-          status
-          deliveryDate
-          trackingNumber
-          totalAmount
-        }
-      }
     `;
 
     loadingDetails = true;
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("http://localhost:4000/graphql", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, variables: { id } }),
       });
-
       const result = await response.json();
       if (result.errors) throw new Error(result.errors[0].message);
-
-      selectedItem = type === 'quote' ? (result.data.getQuote as Quote) : (result.data.getOrder as Order);
-    } catch (err) {
-      console.error(`Error fetching ${type} details:`, err);
-    } finally {
-      loadingDetails = false;
-    }
+      selectedQuote = result.data.getQuote as Quote;
+    } catch (err) { console.error(err); } 
+    finally { loadingDetails = false; }
   }
 
-  function openModal(item: Quote | Order, type: WorkflowType): void {
-    fetchDetails(item.id, type).then(() => {
-      modalType = type;
-      isModalOpen = true;
-    });
+  function openQuoteModal(quote: Quote): void {
+    fetchQuoteDetails(quote.id).then(() => { isQuoteModalOpen = true; });
   }
 
-  function closeModal(): void {
-    isModalOpen = false;
-    selectedItem = null;
-    modalType = null;
+  function closeQuoteModal(): void {
+    isQuoteModalOpen = false;
+    setTimeout(() => { selectedQuote = null; }, 300);
   }
 </script>
 
-<Navbar {user} />
-<div class="flex min-h-screen">
-  <!-- Sidebar -->
-  <Sidebar {user} />
+<div class="min-h-screen bg-[#0D0D0E] text-white flex flex-col font-sans">
+  <Navbar {user} />
 
-  <!-- Main Content -->
-  <main class="flex-1 ml-64 p-6 bg-gray-100">
-    <h1 class="text-2xl font-bold mb-6">Sales Rep Dashboard</h1>
+  <div class="flex flex-1 overflow-hidden">
+    <!-- SIDEBAR -->
+    <aside class="w-64 flex-shrink-0 hidden md:block border-r border-white/5 bg-[#111112]">
+      <Sidebar {user} />
+    </aside>
 
-    <!-- Quotes Section -->
-    <section class="bg-white p-4 rounded shadow mb-4">
-      <h2 class="text-xl font-semibold mb-4">My Quotes Table</h2>
-      <Quotes userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Quote, 'quote')} />
-    </section>
+    <!-- MAIN -->
+    <main class="flex-1 overflow-y-auto p-6 lg:p-10 relative">
+      <div class="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-[0.03] pointer-events-none"></div>
 
-    <!-- Orders Section -->
-    <section class="bg-white p-4 rounded shadow mb-4">
-      <h2 class="text-xl font-semibold mb-4">My Orders Table</h2>
-      <Orders userId={user.id} role={user.role} on:openDetails={(e) => openModal(e.detail as Order, 'order')} />
-    </section>
-  </main>
+      <!-- HEADER -->
+      <div class="flex items-center gap-4 mb-8 relative z-10">
+        <div class="p-3 bg-blue-600/10 rounded-xl text-blue-500 border border-blue-500/20">
+          <TrendingUp class="w-6 h-6" />
+        </div>
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">Sales Dashboard</h1>
+          <p class="text-gray-400 text-sm mt-0.5">Manage client negotiations and active quotes.</p>
+        </div>
+      </div>
+
+      <!-- QUOTES CARD -->
+      <div class="bg-[#111112] border border-white/10 rounded-2xl shadow-xl overflow-hidden relative z-10 min-h-[500px]">
+        <div class="p-6 border-b border-white/5 flex justify-between items-center">
+          <h2 class="text-lg font-medium text-white flex items-center gap-2">
+            <FileText class="w-4 h-4 text-gray-400" />
+            My Active Quotes
+          </h2>
+        </div>
+        
+        <div class="p-2">
+          <Quotes 
+            userId={user.id} 
+            role={user.role}
+            on:openDetails={(e) => openQuoteModal(e.detail as Quote)} 
+          />
+        </div>
+      </div>
+    </main>
+  </div>
 </div>
 
-<!-- Modals -->
-{#if isModalOpen && selectedItem}
-  {#if modalType === 'quote'}
-    <QuoteDetailsModal 
-      details={selectedItem as Quote} 
-      loading={loadingDetails} 
-      user={user} 
-      status={(selectedItem as Quote).status} 
-      workflow="quotes" 
-      on:close={closeModal} 
-    />
-  {/if}
-  {#if modalType === 'order'}
-    <OrderDetailsModal 
-      details={selectedItem as Order} 
-      loading={loadingDetails} 
-      user={user} 
-      status={(selectedItem as Order).status} 
-      workflow="orders" 
-      on:close={closeModal} 
-    />
-  {/if}
+{#if isQuoteModalOpen && selectedQuote}
+  <QuoteDetailsModal details={selectedQuote} loading={loadingDetails} user={user} workflow="quotes" on:close={closeQuoteModal} />
 {/if}
