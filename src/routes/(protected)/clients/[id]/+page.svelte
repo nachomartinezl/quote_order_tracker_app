@@ -1,17 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
+  import { gql } from '$lib/api';
   import { 
     Building2, Mail, Phone, User as UserIcon, 
     FileText, Package, Loader2 
   } from 'lucide-svelte';
 
-  import Navbar from '../../../components/Navbar.svelte';
-  import Sidebar from '../../../components/Sidebar.svelte';
-  import Quotes from '../../../components/Quotes.svelte';
-  import Orders from '../../../components/Orders.svelte';
-  import QuoteDetailsModal from '../../../components/QuoteDetailsModal.svelte';
-  import OrderDetailsModal from '../../../components/OrderDetailsModal.svelte';
+  import Navbar from '../../../../components/Navbar.svelte';
+  import Sidebar from '../../../../components/Sidebar.svelte';
+  import Quotes from '../../../../components/Quotes.svelte';
+  import Orders from '../../../../components/Orders.svelte';
+  import QuoteDetailsModal from '../../../../components/QuoteDetailsModal.svelte';
+  import OrderDetailsModal from '../../../../components/OrderDetailsModal.svelte';
 
   // --- INTERFACES ---
   interface Client {
@@ -29,9 +30,10 @@
     [key: string]: any;
   }
 
+  import { getUser } from '$lib/contexts/user';
   type WorkflowType = 'quote' | 'order';
 
-  const user = { name: "Admin", role: "admin", id: '67437ea3e8b76b86de771c8a' };
+  const user = getUser();
 
   let client: Client | null = null;
   let clientId: string;
@@ -61,16 +63,8 @@
   // --- LOGIC ---
   async function fetchClientDetails(id: string): Promise<void> {
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: GET_CLIENT_QUERY, variables: { id } }),
-      });
-
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-
-      client = result.data.getClientById;
+      const data = await gql(GET_CLIENT_QUERY, { id });
+      client = data.getClientById;
       clientId = client!.id;
     } catch (err: any) {
       error = err.message || 'Unknown error';
@@ -87,16 +81,8 @@
     loadingDetails = true;
 
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, variables: { id } }),
-      });
-
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-
-      selectedItem = type === 'quote' ? result.data.getQuote : result.data.getOrder;
+      const data = await gql(query, { id });
+      selectedItem = type === 'quote' ? data.getQuote : data.getOrder;
     } catch (err) {
       console.error(`Error fetching ${type} details:`, err);
     } finally {
@@ -131,19 +117,21 @@
 
   onMount(() => {
     const id = $page.params.id;
-    fetchClientDetails(id);
+    if (id) {
+      fetchClientDetails(id);
+    }
   });
 </script>
 
 <!-- LAYOUT -->
 <div class="min-h-screen bg-[#0D0D0E] text-white flex flex-col font-sans">
   
-  <Navbar {user} />
+  <Navbar />
 
   <div class="flex flex-1 overflow-hidden">
     
     <aside class="w-64 flex-shrink-0 hidden md:block border-r border-white/5 bg-[#111112]">
-      <Sidebar {user} />
+      <Sidebar />
     </aside>
 
     <main class="flex-1 overflow-y-auto p-6 lg:p-10 relative">
@@ -212,12 +200,14 @@
               </h2>
             </div>
             <div class="bg-[#111112] border border-white/10 rounded-2xl shadow-xl overflow-hidden flex-1 min-h-[400px]">
-              <Quotes 
-                userId={user.id} 
-                role={user.role} 
-                clientId={clientId}
-                on:openDetails={(e) => openModal(e.detail, 'quote')}
-              />
+              {#if user}
+                <Quotes
+                  userId={user.id}
+                  role={user.role}
+                  clientId={clientId}
+                  on:openDetails={(e) => openModal(e.detail, 'quote')}
+                />
+              {/if}
             </div>
           </section>
 
@@ -230,12 +220,14 @@
               </h2>
             </div>
             <div class="bg-[#111112] border border-white/10 rounded-2xl shadow-xl overflow-hidden flex-1 min-h-[400px]">
-              <Orders
-                userId={user.id}
-                role={user.role}
-                clientId={clientId}
-                on:openDetails={(e) => openModal(e.detail, 'order')}
-              />
+              {#if user}
+                <Orders
+                  userId={user.id}
+                  role={user.role === 'purchases' ? 'purchaser' : user.role}
+                  clientId={clientId}
+                  on:openDetails={(e) => openModal(e.detail, 'order')}
+                />
+              {/if}
             </div>
           </section>
 
@@ -265,7 +257,6 @@
     details={selectedItem}
     loading={loadingDetails}
     user={user}
-    workflow="orders"
     on:close={closeModal}
   />
 {/if}

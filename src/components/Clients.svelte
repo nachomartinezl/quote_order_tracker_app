@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Table from "./Table.svelte";
+  import { gql } from "$lib/api";
+  import Loader from "./Loader.svelte";
+  import ErrorMessage from "./ErrorMessage.svelte";
 
   const GET_CLIENTS_QUERY = `
 query GetClients($userId: ID, $role: String!) {
@@ -28,36 +31,26 @@ query GetClients($userId: ID, $role: String!) {
   let error: string | null = null;
 
   async function fetchClients(userId: string, role: string): Promise<void> {
-  try {
-    const response = await fetch("http://localhost:4000/graphql", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: GET_CLIENTS_QUERY,
-        variables: { userId, role },
-      }),
-    });
-
-    const result = await response.json();
-    if (result.errors) throw new Error(result.errors[0].message);
-
-    // Map the unified `getClients` query
-    clients = result.data.getClients;
-  } catch (err) {
-    error = err instanceof Error ? err.message : "Unknown error";
-  } finally {
-    loading = false;
+    loading = true;
+    error = null;
+    try {
+      const data = await gql(GET_CLIENTS_QUERY, { userId, role });
+      clients = data.getClients;
+    } catch (err) {
+      error = err instanceof Error ? err.message : "Unknown error";
+    } finally {
+      loading = false;
+    }
   }
-}
 
 
   onMount(() => fetchClients(userId, role));
 </script>
 
 {#if loading}
-  <p>Loading Clients...</p>
+  <Loader text="Loading clients..." />
 {:else if error}
-  <p>Error: {error}</p>
+  <ErrorMessage message={error} onRetry={() => fetchClients(userId, role)} />
 {:else}
   <Table
     {columns}

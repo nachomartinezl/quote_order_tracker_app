@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { auth } from '$lib/stores/auth';
   import { gql } from '$lib/api';
+  import { getUser } from '$lib/contexts/user';
   
-  import Navbar from '../../components/Navbar.svelte';
-  import Sidebar from '../../components/Sidebar.svelte';
-  import Users from '../../components/Users.svelte';
-  import UserDetailsModal from '../../components/UserDetailsModal.svelte';
+  import Navbar from '../../../components/Navbar.svelte';
+  import Sidebar from '../../../components/Sidebar.svelte';
+  import Users from '../../../components/Users.svelte';
+  import UserDetailsModal from '../../../components/UserDetailsModal.svelte';
 
-  // Reactive User
-  $: user = $auth.user;
+  const user = getUser();
 
   let isUserModalOpen = false;
   let selectedUser: any = null;
@@ -64,7 +63,7 @@
       <div class="max-w-7xl mx-auto space-y-6 relative z-10">
         <!-- Users Table Card -->
         <div class="bg-[#111112] border border-white/10 rounded-2xl shadow-xl p-6 md:p-8">
-          <Users rowClickHandler={(user) => openUserModal(user)} />
+          <Users on:openDetails={(e) => openUserModal(e.detail)} />
         </div>
       </div>
     </main>
@@ -77,7 +76,6 @@
   <UserDetailsModal 
     details={selectedUser} 
     loading={loadingDetails} 
-    user={user} 
     on:close={closeUserModal} 
   />
 {/if}

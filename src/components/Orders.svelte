@@ -33,7 +33,7 @@
   const renderers = { status: StatusChip };
   const dispatch = createEventDispatcher();
 
-  let orders = [];
+  let orders: any[] = [];
   let loading = true;
   let error: string | null = null;
 

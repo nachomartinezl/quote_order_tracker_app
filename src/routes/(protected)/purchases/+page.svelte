@@ -1,20 +1,16 @@
 <script lang="ts">
-  import { auth } from '$lib/stores/auth';
   import { gql } from '$lib/api';
-  import { routeGuard } from '$lib/utils/redirects';
   import { ShoppingBag, FileText, Package } from 'lucide-svelte';
+  import { getUser } from '$lib/contexts/user';
   
-  import Navbar from '../../components/Navbar.svelte';
-  import Sidebar from '../../components/Sidebar.svelte';
-  import Quotes from '../../components/Quotes.svelte';
-  import Orders from '../../components/Orders.svelte';
-  import QuoteDetailsModal from '../../components/QuoteDetailsModal.svelte';
-  import OrderDetailsModal from '../../components/OrderDetailsModal.svelte';
+  import Navbar from '../../../components/Navbar.svelte';
+  import Sidebar from '../../../components/Sidebar.svelte';
+  import Quotes from '../../../components/Quotes.svelte';
+  import Orders from '../../../components/Orders.svelte';
+  import QuoteDetailsModal from '../../../components/QuoteDetailsModal.svelte';
+  import OrderDetailsModal from '../../../components/OrderDetailsModal.svelte';
 
-  // Reactive User
-  $: user = $auth.user;
-
-  $: routeGuard(user, 'purchases');
+  const user = getUser();
 
   let isModalOpen = false;
   let selectedItem: any = null;
@@ -108,6 +104,6 @@
   {#if modalType === 'quote'}
     <QuoteDetailsModal details={selectedItem} loading={loadingDetails} user={user} workflow="quotes" on:close={closeModal} />
   {:else}
-    <OrderDetailsModal details={selectedItem} loading={loadingDetails} user={user} workflow="orders" on:close={closeModal} />
+    <OrderDetailsModal details={selectedItem} loading={loadingDetails} user={user} on:close={closeModal} />
   {/if}
 {/if}

@@ -1,18 +1,14 @@
 <script lang="ts">
-  import { auth } from '$lib/stores/auth';
-  import { routeGuard } from '$lib/utils/redirects';
   import { gql } from '$lib/api';
   import { TrendingUp, FileText } from 'lucide-svelte';
+  import { getUser } from '$lib/contexts/user';
   
-  import Navbar from '../../components/Navbar.svelte';
-  import Sidebar from '../../components/Sidebar.svelte';
-  import Quotes from '../../components/Quotes.svelte';
-  import QuoteDetailsModal from '../../components/QuoteDetailsModal.svelte';
+  import Navbar from '../../../components/Navbar.svelte';
+  import Sidebar from '../../../components/Sidebar.svelte';
+  import Quotes from '../../../components/Quotes.svelte';
+  import QuoteDetailsModal from '../../../components/QuoteDetailsModal.svelte';
 
-  // Reactive User
-  $: user = $auth.user;
-
-  $: routeGuard(user, 'sales');
+  const user = getUser();
 
   let isQuoteModalOpen = false;
   let selectedQuote: any = null;

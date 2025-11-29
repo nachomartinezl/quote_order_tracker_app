@@ -1,16 +1,11 @@
 <script lang="ts">
   import { Building2, Plus, Search } from "lucide-svelte";
-  import Navbar from "../../components/Navbar.svelte";
-  import Sidebar from "../../components/Sidebar.svelte";
-  import ClientsTable from "../../components/Clients.svelte";
+  import Navbar from "../../../components/Navbar.svelte";
+  import Sidebar from "../../../components/Sidebar.svelte";
+  import ClientsTable from "../../../components/Clients.svelte";
+  import { getUser } from "$lib/contexts/user";
 
   // --- INTERFACES ---
-  interface User {
-    name: string;
-    role: "admin" | "sales" | "purchases";
-    id: string;
-  }
-
   interface Client {
     id: string;
     companyName: string;
@@ -19,11 +14,7 @@
     address: string;
   }
 
-  const user: User = { 
-    name: "Admin", 
-    role: "admin", 
-    id: '67437ea3e8b76b86de771c8d' 
-  };
+  const user = getUser();
 
   let isClientModalOpen = false;
 
@@ -38,13 +29,13 @@
 <!-- LAYOUT -->
 <div class="min-h-screen bg-[#0D0D0E] text-white flex flex-col font-sans">
   
-  <Navbar {user} />
+  <Navbar />
 
   <div class="flex flex-1 overflow-hidden">
     
     <!-- SIDEBAR -->
     <aside class="w-64 flex-shrink-0 hidden md:block border-r border-white/5 bg-[#111112]">
-      <Sidebar {user} />
+      <Sidebar />
     </aside>
 
     <!-- MAIN -->
@@ -73,12 +64,13 @@
 
       <!-- CONTENT CARD -->
       <div class="bg-[#111112] border border-white/10 rounded-2xl shadow-xl p-1 relative z-10 overflow-hidden min-h-[500px]">
-        <!-- We pass a row click handler that could navigate to the detail page -->
-        <ClientsTable 
-          userId={user.id} 
-          role={user.role} 
-          on:openDetails={(e) => openClientModal(e.detail)} 
-        />
+        {#if user}
+          <ClientsTable
+            userId={user.id}
+            role={user.role}
+            on:openDetails={(e) => openClientModal(e.detail)}
+          />
+        {/if}
       </div>
 
     </main>

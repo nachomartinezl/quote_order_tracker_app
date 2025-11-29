@@ -2,6 +2,7 @@
   import { onMount, createEventDispatcher } from 'svelte';
   import { X, Trash2, Plus, Loader2, Save, Calendar, User, Building2, Package, ShoppingCart } from 'lucide-svelte';
   import { fade, fly } from 'svelte/transition';
+  import { gql } from '$lib/api';
 
   // --- INTERFACES ---
   interface Client { id: string; companyName: string; }
@@ -75,16 +76,8 @@
   // --- LOGIC ---
   async function fetchClients() {
     try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: GET_CLIENTS_QUERY,
-          variables: { userId, role }
-        })
-      });
-      const result = await res.json();
-      clients = result.data?.getClients || [];
+      const data = await gql(GET_CLIENTS_QUERY, { userId, role });
+      clients = data?.getClients || [];
     } catch {
       error = "Error fetching clients";
     }
@@ -93,16 +86,8 @@
   async function fetchPurchasers() {
     if (role !== "admin") return;
     try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: GET_USERS_BY_ROLE_QUERY,
-          variables: { role: "purchaser" }
-        })
-      });
-      const result = await res.json();
-      purchasers = result.data?.getUsersByRole || [];
+      const data = await gql(GET_USERS_BY_ROLE_QUERY, { role: "purchaser" });
+      purchasers = data?.getUsersByRole || [];
     } catch {
       // Non-critical error
       console.warn("Error fetching purchasers");
@@ -127,26 +112,17 @@
 
     isSubmitting = true;
 
-    try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: CREATE_ORDER_MUTATION,
-          variables: {
-            clientId: selectedClientId,
-            createdBy: userId,
-            description,
-            deliveryDate,
-            products,
-            assignedPurchaser: role === "admin" ? selectedPurchaserId : userId
-          }
-        })
-      });
-      const result = await res.json();
-      
-      if (result.errors) throw new Error(result.errors[0].message);
+    const variables = {
+      clientId: selectedClientId,
+      createdBy: userId,
+      description,
+      deliveryDate,
+      products,
+      assignedPurchaser: role === "admin" ? selectedPurchaserId : userId
+    };
 
+    try {
+      await gql(CREATE_ORDER_MUTATION, variables);
       dispatch("close");
     } catch (err: any) {
       error = err.message || "Unknown error creating order";

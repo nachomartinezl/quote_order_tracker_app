@@ -38,13 +38,15 @@ if (browser) {
 
 export const auth = writable<AuthState>(initialState);
 
-// 2. Subscribe to changes to auto-save to LocalStorage
+// 2. Subscribe to changes to auto-save to LocalStorage & Cookie
 auth.subscribe((value) => {
   if (browser) {
     if (value.token) {
       localStorage.setItem('wts_auth', JSON.stringify(value));
+      document.cookie = `wts_auth=${value.token}; path=/; SameSite=Lax; max-age=${60 * 60 * 24 * 7}`; // 1 week
     } else {
       localStorage.removeItem('wts_auth');
+      document.cookie = 'wts_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     }
   }
 });

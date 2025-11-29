@@ -12,7 +12,6 @@
   } | null;
   
   export let loading: boolean = false;
-  export let user: any = null; // Current user context (for future permissions)
 
   const dispatch = createEventDispatcher();
 </script>
