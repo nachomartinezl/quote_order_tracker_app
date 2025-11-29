@@ -1,6 +1,9 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { gql } from '$lib/api';
     import Table from './Table.svelte';
+    import Loader from './Loader.svelte';
+    import ErrorMessage from './ErrorMessage.svelte';
   
     // GraphQL query to get manufacturers assigned to a specific sales rep
     const GET_MANUFACTURERS_QUERY = `
@@ -29,20 +32,11 @@
   
     // Fetch manufacturers data
     async function fetchManufacturers(userId: string): Promise<void> {
+      loading = true;
+      error = null;
       try {
-        const response = await fetch('http://localhost:4000/graphql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: GET_MANUFACTURERS_QUERY,
-            variables: { userId }
-          })
-        });
-  
-        const result = await response.json();
-        if (result.errors) throw new Error(result.errors[0].message);
-  
-        manufacturers = result.data.getManufacturersByUser;
+        const data = await gql(GET_MANUFACTURERS_QUERY, { userId });
+        manufacturers = data.getManufacturersByUser;
       } catch (err) {
         if (err instanceof Error) {
           error = err.message;
@@ -65,9 +59,9 @@
   
   <!-- Display loading, error, or the table with data -->
   {#if loading}
-    <p>Loading Manufacturers...</p>
+    <Loader text="Loading manufacturers..." />
   {:else if error}
-    <p>Error: {error}</p>
+    <ErrorMessage message={error} onRetry={() => fetchManufacturers(userId)} />
   {:else}
     <Table {columns} data={manufacturers} />
   {/if}

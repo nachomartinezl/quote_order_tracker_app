@@ -1,20 +1,17 @@
 <script lang="ts">
-  import { auth } from '$lib/stores/auth'; // Import Store
-  import { routeGuard } from '$lib/utils/redirects';
   import { ShieldCheck, FileText, Package } from 'lucide-svelte';
+  import { gql } from '$lib/api';
+  import { getUser } from '$lib/contexts/user';
   
-  import Navbar from '../../components/Navbar.svelte';
-  import Sidebar from '../../components/Sidebar.svelte';
-  import Quotes from '../../components/Quotes.svelte';
-  import Orders from '../../components/Orders.svelte';
-  import QuoteDetailsModal from '../../components/QuoteDetailsModal.svelte';
-  import OrderDetailsModal from '../../components/OrderDetailsModal.svelte';
+  import Navbar from '../../../components/Navbar.svelte';
+  import Sidebar from '../../../components/Sidebar.svelte';
+  import Quotes from '../../../components/Quotes.svelte';
+  import Orders from '../../../components/Orders.svelte';
+  import QuoteDetailsModal from '../../../components/QuoteDetailsModal.svelte';
+  import OrderDetailsModal from '../../../components/OrderDetailsModal.svelte';
 
-  // Reactive User
-  $: user = $auth.user;
-
- // 🔒 SECURE: This runs on browser only now
-  $: routeGuard(user, 'admin'); 
+  // Get user from context
+  const user = getUser();
 
   type WorkflowType = 'quote' | 'order';
 
@@ -31,15 +28,12 @@
 
     loadingDetails = true;
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, variables: { id } }),
-      });
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-      selectedItem = type === 'quote' ? result.data.getQuote : result.data.getOrder;
-    } catch (err) { console.error(err); } 
+      const data = await gql(query, { id });
+      selectedItem = type === 'quote' ? data.getQuote : data.getOrder;
+    } catch (err) {
+      console.error(`Error fetching ${type}:`, err);
+      selectedItem = null; // Clear previous data on error
+    }
     finally { loadingDetails = false; }
   }
 
@@ -130,5 +124,5 @@
   <QuoteDetailsModal details={selectedItem} loading={loadingDetails} user={user} workflow="quotes" on:close={closeModal} />
 {/if}
 {#if isOrderModalOpen && selectedItem && modalType === 'order' && user}
-  <OrderDetailsModal details={selectedItem} loading={loadingDetails} user={user} workflow="orders" on:close={closeModal} />
+  <OrderDetailsModal details={selectedItem} loading={loadingDetails} user={user} on:close={closeModal} />
 {/if}

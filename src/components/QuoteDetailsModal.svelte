@@ -2,6 +2,7 @@
   import { createEventDispatcher, onMount } from "svelte";
   import { X, FileText, Calendar, Building2, User, Activity, Loader2, ArrowRight } from "lucide-svelte";
   import { fade, fly } from "svelte/transition";
+  import { gql } from "$lib/api";
   import StatusChip from "./StatusChip.svelte"; // Reusing your component
 
   export let details: Record<string, any> | null = null;
@@ -17,24 +18,19 @@
     if (!workflow || !details?.status || !user?.role) return;
 
     fetchingActions = true;
-    try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: `
-            query GetAvailableActions($workflow: String!, $status: String!, $role: String!) {
-              getAvailableActions(workflow: $workflow, status: $status, role: $role)
-            }
-          `,
-          variables: { workflow: "quotes", status: details.status, role: user.role }
-        })
-      });
+    const query = `
+      query GetAvailableActions($workflow: String!, $status: String!, $role: String!) {
+        getAvailableActions(workflow: $workflow, status: $status, role: $role)
+      }
+    `;
+    const variables = { workflow: "quotes", status: details.status, role: user.role };
 
-      const result = await res.json();
-      actions = result.data?.getAvailableActions || [];
+    try {
+      const data = await gql(query, variables);
+      actions = data?.getAvailableActions || [];
     } catch (err) {
-      console.error(err);
+      console.error("Error fetching available actions:", err);
+      actions = [];
     } finally {
       fetchingActions = false;
     }

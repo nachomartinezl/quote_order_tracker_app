@@ -34,7 +34,7 @@
   const renderers = { status: StatusChip };
   const dispatch = createEventDispatcher();
 
-  let quotes = [];
+  let quotes: any[] = [];
   let loading = true;
   let error: string | null = null;
 

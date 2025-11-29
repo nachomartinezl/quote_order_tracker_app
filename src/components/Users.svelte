@@ -3,7 +3,10 @@
   import { Users, Mail, Shield, Loader2, UserCog } from "lucide-svelte";
   import { fade } from "svelte/transition";
   import Table from "./Table.svelte";
-  import RoleBadge from "./RoleBadge.svelte"; // Import the new badge
+  import { gql } from "$lib/api";
+  import RoleBadge from "./RoleBadge.svelte";
+  import Loader from "./Loader.svelte";
+  import ErrorMessage from "./ErrorMessage.svelte";
 
   interface User {
     id: string;
@@ -22,8 +25,6 @@
       }
     }
   `;
-
-  export let rowClickHandler: (user: User) => void;
 
   let users: User[] = [];
   let loading = true;
@@ -44,17 +45,11 @@
   };
 
   async function fetchUsers(): Promise<void> {
+    loading = true;
+    error = null;
     try {
-      const response = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: GET_USERS_QUERY }),
-      });
-
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-
-      users = result.data.getUsers;
+      const data = await gql(GET_USERS_QUERY);
+      users = data.getUsers;
     } catch (err: any) {
       error = err.message || "Unknown error";
     } finally {
@@ -89,28 +84,9 @@
   <div class="flex-1 min-h-[400px] relative">
     
     {#if loading}
-      <!-- Loading State -->
-      <div class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
-        <Loader2 class="w-8 h-8 animate-spin mb-3 text-blue-500" />
-        <p class="text-sm font-medium">Loading user directory...</p>
-      </div>
-
+      <Loader text="Loading user directory..." />
     {:else if error}
-      <!-- Error State -->
-      <div class="absolute inset-0 flex items-center justify-center p-6">
-        <div class="bg-red-500/10 border border-red-500/20 rounded-xl p-6 max-w-md text-center">
-          <Shield class="w-10 h-10 text-red-400 mx-auto mb-3" />
-          <h3 class="text-white font-medium mb-1">Access Error</h3>
-          <p class="text-red-300 text-sm">{error}</p>
-          <button 
-            on:click={fetchUsers}
-            class="mt-4 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-200 rounded-lg text-sm transition"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-
+      <ErrorMessage message={error} onRetry={fetchUsers} />
     {:else}
       <!-- Table -->
       <Table

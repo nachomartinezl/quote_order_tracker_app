@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { auth } from '$lib/stores/auth';
+import { auth, logout } from '$lib/stores/auth';
 
 const GRAPHQL_URL = 'http://localhost:4000/graphql';
 
@@ -30,8 +30,7 @@ export async function gql(query: string, variables: any = {}) {
       const msg = result.errors[0].message;
       // Optional: Auto-logout on 401
       if (msg.includes('Unauthorized') || msg.includes('jwt expired')) {
-        // You could trigger a logout here if you wanted
-        // auth.set({ user: null, token: null, isAuthenticated: false });
+        logout();
       }
       throw new Error(msg);
     }

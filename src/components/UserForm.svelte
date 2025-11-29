@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import { X, UserPlus, User, Mail, Shield, Loader2, Save } from 'lucide-svelte';
   import { fade, fly } from 'svelte/transition';
+  import { gql } from '$lib/api';
 
   const CREATE_USER_MUTATION = `
     mutation CreateUser($name: String!, $email: String!, $role: String!) {
@@ -33,16 +34,7 @@
     isSubmitting = true;
 
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: CREATE_USER_MUTATION,
-          variables: { name, email, role }
-        })
-      });
-      const result = await response.json();
-      if (result.errors) throw new Error(result.errors[0].message);
+      await gql(CREATE_USER_MUTATION, { name, email, role });
       
       // Success
       dispatch('close');
@@ -67,9 +59,12 @@
   >
     <!-- Modal Container -->
     <div
+      role="dialog"
+      aria-modal="true"
       transition:fly={{ y: 20, duration: 300 }}
       class="w-full max-w-md bg-[#111112] text-white rounded-2xl border border-white/10 shadow-2xl flex flex-col overflow-hidden"
       on:click|stopPropagation
+      on:keydown={(e) => e.key === 'Escape' && dispatch('close')}
     >
       
       <!-- HEADER -->

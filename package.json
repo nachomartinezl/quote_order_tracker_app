@@ -16,7 +16,7 @@
 		"@graphql-codegen/typescript": "^5.0.5",
 		"@graphql-codegen/typescript-operations": "^5.0.5",
 		"@sveltejs/adapter-auto": "^3.0.0",
-		"@sveltejs/kit": "^2.0.0",
+		"@sveltejs/kit": "^2.49.0",
 		"@sveltejs/vite-plugin-svelte": "^4.0.0",
 		"autoprefixer": "^10.4.20",
 		"postcss": "^8.4.49",
@@ -29,8 +29,10 @@
 	"dependencies": {
 		"@apollo/client": "^4.0.9",
 		"@graphql-typed-document-node/core": "^3.2.0",
+		"@types/jsonwebtoken": "^9.0.10",
 		"apexcharts": "^4.0.0",
 		"graphql": "^16.9.0",
+		"jsonwebtoken": "^9.0.2",
 		"lucide-svelte": "^0.553.0",
 		"svelte-apexcharts": "^1.0.2"
 	}

@@ -2,6 +2,7 @@
   import { createEventDispatcher, onMount } from "svelte";
   import { X, Trash2, Plus, Loader2, Save, Calendar, User, Building2, Package } from "lucide-svelte";
   import { fade, fly } from "svelte/transition";
+  import { gql } from "$lib/api";
 
   // --- INTERFACES ---
   interface Client { id: string; companyName: string; }
@@ -76,16 +77,7 @@
   // --- LOGIC ---
   onMount(async () => {
     try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: GET_DATA_QUERY,
-          variables: { role }
-        })
-      });
-      const { data } = await res.json();
-      
+      const data = await gql(GET_DATA_QUERY, { role });
       clients = data?.getClients || [];
       salesReps = data?.salesReps || [];
       purchasers = data?.purchasers || [];
@@ -114,26 +106,17 @@
 
     isSubmitting = true;
 
+    const variables = {
+      clientId: selectedClientId,
+      description,
+      deliveryEstimate,
+      products,
+      assignedSalesRep: role === "admin" ? selectedSalesRepId : userId,
+      assignedPurchaser: selectedPurchaserId
+    };
+
     try {
-      const res = await fetch("http://localhost:4000/graphql", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: CREATE_QUOTE_MUTATION,
-          variables: {
-            clientId: selectedClientId,
-            description,
-            deliveryEstimate,
-            products,
-            assignedSalesRep: role === "admin" ? selectedSalesRepId : userId,
-            assignedPurchaser: selectedPurchaserId
-          }
-        })
-      });
-
-      const result = await res.json();
-      if (result.errors) throw new Error(result.errors[0].message);
-
+      await gql(CREATE_QUOTE_MUTATION, variables);
       dispatch("close");
     } catch (err: any) {
       error = err.message || "An unknown error occurred.";

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-svelte';
   import { fade, fly } from 'svelte/transition';
-  import { loginUser } from '$lib/stores/auth'; // Import the store helper
+  import { loginUser } from '$lib/stores/auth';
+  import { gql } from '$lib/api';
 
   let email = '';
   let password = '';
@@ -27,30 +28,13 @@
     error = null;
 
     try {
-      // 1. Call the Backend
-      const response = await fetch('http://localhost:4000/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: LOGIN_MUTATION,
-          variables: { email, password }
-        })
-      });
-
-      const result = await response.json();
-
-      // 2. Handle Errors
-      if (result.errors) {
-        throw new Error(result.errors[0].message);
-      }
-
-      // 3. Success! Save to Store & Redirect
-      const { token, user } = result.data.login;
+      const data = await gql(LOGIN_MUTATION, { email, password });
+      const { token, user } = data.login;
       loginUser(user, token);
-
     } catch (err: any) {
       console.error("Login failed:", err);
       error = err.message || "Connection failed. Please try again.";
+    } finally {
       isSubmitting = false;
     }
   }
